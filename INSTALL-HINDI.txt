@@ -1,0 +1,24 @@
+SKY VIEW FITNESS POINT - FULL UPDATED FILES
+
+GITHUB WEBSITE FILES (upload/replace these 6 files in the repository root):
+1. index.html
+2. app.js
+3. config.js
+4. style.css
+5. sw.js
+6. manifest.json
+
+IMPORTANT: config.js has your existing Supabase project URL and publishable key from the previous bundle. Do not share it publicly outside your own repository. Never put a service_role key in config.js.
+
+SUPABASE EDGE FUNCTION (do NOT upload this folder as website files):
+Path in this ZIP: supabase/functions/member-auth/index.ts
+In Supabase Dashboard > Edge Functions > member-auth > Code, replace the function's index.ts with this file and Deploy.
+
+After replacing all files, open your GitHub Pages app with ?v=20261216-5 appended to the URL, then log in again as Admin.
+
+Member creation now sends only full name and 4-digit PIN. The Edge Function generates Member IDs like SVFP001, SVFP002, etc.
+
+IMPORTANT LIMITATIONS:
+- The ID generator reads existing member_code values and chooses the next number. Avoid creating members simultaneously from two admin sessions.
+- This update does not implement the requested 7-day unpaid-fee server-side lock.
+- Existing Supabase data is not intentionally deleted or migrated.
