@@ -1,4 +1,5 @@
-// Public browser configuration only. This publishable key is designed for client use with correctly configured RLS.
-// Never put a Supabase secret/service_role key in this file.
-window.SVFP_SUPABASE_URL = 'https://hvmbtlxuvlmlwkbcdtte.supabase.co';
-window.SVFP_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Cz05OWRmDuxipE8XSaHvZw_eH5QpzrC';
+// Sky View Fitness Point - browser-safe Supabase configuration
+// Publishable/anon key is intended for browser use. NEVER put service_role here.
+window.SVFP_SUPABASE_URL = "https://hvmbtlxuvlmlwkbcdtte.supabase.co";
+window.SVFP_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Cz05OWRmDuxipE8XSaHvZw_eH5QpzrC";
+window.SVFP_MEMBER_AUTH_FUNCTION = "member-auth";
