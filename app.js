@@ -1,17 +1,342 @@
+
 (() => {
- const $=id=>document.getElementById(id); let mode='admin', session=null, profile=null;
- const url=window.SVFP_SUPABASE_URL, key=window.SVFP_SUPABASE_PUBLISHABLE_KEY;
- const ready=window.supabase && url && key && !key.includes('PASTE_');
- const client=ready?window.supabase.createClient(url,key):null;
- const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const msg=t=>$('error').textContent=t;
- function setMode(m){mode=m;$('adminMode').classList.toggle('selected',m==='admin');$('memberMode').classList.toggle('selected',m==='member');$('identityLabel').firstChild.textContent=m==='admin'?'Admin email':'Member ID';$('identity').type=m==='admin'?'email':'text';$('identity').value=m==='admin'?'sameermultani900@gmail.com':'';$('identity').placeholder=m==='member'?'e.g. SKY001':'';$('loginHint').textContent=m==='admin'?'Use your Supabase admin email and password.':'Use the member ID and PIN issued by the gym admin.';msg('');}
- $('adminMode').onclick=()=>setMode('admin');$('memberMode').onclick=()=>setMode('member');
- async function load(){ if(!client) return; const {data:{session:s}}=await client.auth.getSession(); if(s) await enter(s); }
- async function enter(s){session=s;const {data,error}=await client.from('profiles').select('id,role,full_name,member_code').eq('id',s.user.id).single();if(error||!data){await client.auth.signOut();session=null;msg('Profile not found. Ask the gym admin to check your account.');return;}profile=data;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('role').textContent=data.role.toUpperCase();$('welcome').textContent=data.full_name||'Welcome';if(data.role==='admin'){ $('adminPanel').classList.remove('hidden');$('memberPanel').classList.add('hidden');await adminLoad();}else{$('memberPanel').classList.remove('hidden');$('adminPanel').classList.add('hidden');await memberLoad();}}
- $('loginForm').onsubmit=async e=>{e.preventDefault();msg('');if(!client){msg('Supabase config is incomplete. Add your Publishable Key in config.js.');return;}let identity=$('identity').value.trim();if(mode==='member') identity=identity.toLowerCase()+'@members.skyview.invalid';const {data,error}=await client.auth.signInWithPassword({email:identity,password:$('password').value});if(error){msg(error.message);return;}await enter(data.session);};
- $('logout').onclick=async()=>{if(client)await client.auth.signOut();session=null;profile=null;$('app').classList.add('hidden');$('login').classList.remove('hidden');$('password').value='';};
- async function adminLoad(){const [p,f,a]=await Promise.all([client.from('profiles').select('id,full_name,member_code,role').order('created_at',{ascending:false}),client.from('fees').select('member_id,amount,paid_on,due_on').order('due_on'),client.from('attendance').select('member_id,attended_on').order('attended_on',{ascending:false}).limit(100)]);if(p.error||f.error||a.error){$('members').textContent='Could not load cloud data: '+(p.error||f.error||a.error).message;return;}const names=Object.fromEntries((p.data||[]).map(x=>[x.id,x.full_name||x.member_code||x.id]));$('members').innerHTML=(p.data||[]).map(x=>`<div class="row"><div class="rowmain"><b>${esc(x.full_name||'Unnamed')}</b><small>${esc(x.member_code||'No member code')} • ${esc(x.role)}</small></div></div>`).join('')||'<p>No profiles found.</p>';$('fees').innerHTML=(f.data||[]).map(x=>`<div class="row"><div class="rowmain"><b>${esc(names[x.member_id]||x.member_id)}</b><small>₹${esc(x.amount)} • Due ${esc(x.due_on||'—')} • ${x.paid_on?'Paid '+esc(x.paid_on):'Unpaid'}</small></div></div>`).join('')||'<p>No fee records.</p>';$('attendance').innerHTML=(a.data||[]).map(x=>`<div class="row"><div class="rowmain"><b>${esc(names[x.member_id]||x.member_id)}</b><small>${esc(x.attended_on)}</small></div></div>`).join('')||'<p>No attendance records.</p>';}
- async function memberLoad(){const id=profile.id;const [f,p,a]=await Promise.all([client.from('fees').select('amount,paid_on,due_on').eq('member_id',id).order('due_on',{ascending:false}),client.from('plans').select('plan_type,plan_text,created_at').eq('member_id',id).order('created_at',{ascending:false}),client.from('attendance').select('attended_on').eq('member_id',id).order('attended_on',{ascending:false}).limit(100)]);$('myProfile').innerHTML=`<p><b>${esc(profile.full_name)}</b><br>Member ID: ${esc(profile.member_code||'—')}</p>`;$('myFees').innerHTML=f.error?esc(f.error.message):(f.data||[]).map(x=>`<div class="row"><div class="rowmain"><b>₹${esc(x.amount)}</b><small>Due ${esc(x.due_on||'—')} • ${x.paid_on?'Paid '+esc(x.paid_on):'Unpaid'}</small></div></div>`).join('')||'No fee records.';$('myPlans').innerHTML=p.error?esc(p.error.message):(p.data||[]).map(x=>`<div class="row"><div class="rowmain"><b>${esc(x.plan_type)}</b><div class="plan">${esc(x.plan_text)}</div></div></div>`).join('')||'No plans assigned.';$('myAttendance').innerHTML=a.error?esc(a.error.message):(a.data||[]).map(x=>`<div class="row"><div class="rowmain">${esc(x.attended_on)}</div></div>`).join('')||'No attendance records.';}
- if(!ready){$('loginHint').textContent='Setup required: paste your Supabase Publishable Key into config.js. Never use a secret/service_role key.';} else load();
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+
+  let mode = 'admin';
+  let client = null;
+  let session = null;
+  let profile = null;
+
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[c]);
+
+  function msg(text) {
+    $('error').textContent = text || '';
+  }
+
+  function errorText(error) {
+    if (!error) return 'Unknown error';
+    return [
+      error.message,
+      error.code ? 'Code: ' + error.code : '',
+      error.details || '',
+      error.hint || ''
+    ].filter(Boolean).join(' | ');
+  }
+
+  function setMode(m) {
+    mode = m;
+
+    $('adminMode').classList.toggle('selected', m === 'admin');
+    $('memberMode').classList.toggle('selected', m === 'member');
+
+    $('identityLabel').childNodes[0].textContent =
+      m === 'admin' ? 'Admin email' : 'Member ID';
+
+    $('identity').type = m === 'admin' ? 'email' : 'text';
+    $('identity').value = m === 'admin'
+      ? 'sameermultani900@gmail.com' : '';
+
+    $('identity').placeholder =
+      m === 'member' ? 'e.g. SKY001' : 'Admin email';
+
+    $('loginHint').textContent = m === 'admin'
+      ? 'Use your Supabase admin email and password.'
+      : 'Use the Member ID and PIN issued by the gym admin.';
+
+    msg('');
+  }
+
+  $('adminMode').onclick = () => setMode('admin');
+  $('memberMode').onclick = () => setMode('member');
+
+  async function getProfile(userId) {
+    const { data, error } = await client
+      .from('profiles')
+      .select('id, role, full_name, member_code')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error('Profile database error: ' + errorText(error));
+    }
+
+    if (!data) {
+      throw new Error(
+        'Profile not found. Auth User ID: ' + userId
+      );
+    }
+
+    if (!['admin', 'member'].includes(data.role)) {
+      throw new Error('Invalid profile role: ' + data.role);
+    }
+
+    return data;
+  }
+
+  async function enter(s) {
+    session = s;
+
+    try {
+      profile = await getProfile(s.user.id);
+    } catch (error) {
+      profile = null;
+      msg(error.message);
+      return;
+    }
+
+    $('login').classList.add('hidden');
+    $('app').classList.remove('hidden');
+
+    $('role').textContent = profile.role.toUpperCase();
+    $('welcome').textContent =
+      profile.full_name || profile.member_code || 'Welcome';
+
+    if (profile.role === 'admin') {
+      $('adminPanel').classList.remove('hidden');
+      $('memberPanel').classList.add('hidden');
+      await adminLoad();
+    } else {
+      $('memberPanel').classList.remove('hidden');
+      $('adminPanel').classList.add('hidden');
+      await memberLoad();
+    }
+  }
+
+  async function adminLoad() {
+    $('members').textContent = 'Loading members...';
+    $('fees').textContent = 'Loading fees...';
+    $('attendance').textContent = 'Loading attendance...';
+
+    const [p, f, a] = await Promise.all([
+      client.from('profiles')
+        .select('id, full_name, member_code, role')
+        .order('created_at', { ascending: false }),
+
+      client.from('fees')
+        .select('member_id, amount, paid_on, due_on')
+        .order('due_on'),
+
+      client.from('attendance')
+        .select('member_id, attended_on')
+        .order('attended_on', { ascending: false })
+        .limit(100)
+    ]);
+
+    const failed = [p, f, a].find(x => x.error);
+
+    if (failed) {
+      const error = errorText(failed.error);
+      $('members').textContent = 'Database error: ' + error;
+      $('fees').textContent = 'Database error: ' + error;
+      $('attendance').textContent = 'Database error: ' + error;
+      return;
+    }
+
+    const names = Object.fromEntries(
+      (p.data || []).map(x => [
+        x.id, x.full_name || x.member_code || x.id
+      ])
+    );
+
+    $('members').innerHTML = (p.data || []).map(x => `
+      <div class="row">
+        <div class="rowmain">
+          <b>${esc(x.full_name || 'Unnamed')}</b>
+          <small>${esc(x.member_code || 'No ID')} · ${esc(x.role)}</small>
+        </div>
+      </div>
+    `).join('') || '<p>No members found.</p>';
+
+    $('fees').innerHTML = (f.data || []).map(x => `
+      <div class="row">
+        <div class="rowmain">
+          <b>${esc(names[x.member_id] || x.member_id)}</b>
+          <small>
+            ₹${esc(x.amount)} · Due ${esc(x.due_on || '—')} ·
+            ${x.paid_on ? 'Paid ' + esc(x.paid_on) : 'Unpaid'}
+          </small>
+        </div>
+      </div>
+    `).join('') || '<p>No fee records.</p>';
+
+    $('attendance').innerHTML = (a.data || []).map(x => `
+      <div class="row">
+        <div class="rowmain">
+          <b>${esc(names[x.member_id] || x.member_id)}</b>
+          <small>${esc(x.attended_on || '—')}</small>
+        </div>
+      </div>
+    `).join('') || '<p>No attendance records.</p>';
+  }
+
+  async function memberLoad() {
+    const id = profile.id;
+
+    const [f, p, a] = await Promise.all([
+      client.from('fees')
+        .select('amount, paid_on, due_on')
+        .eq('member_id', id)
+        .order('due_on', { ascending: false }),
+
+      client.from('plans')
+        .select('plan_type, plan_text, created_at')
+        .eq('member_id', id)
+        .order('created_at', { ascending: false }),
+
+      client.from('attendance')
+        .select('attended_on')
+        .eq('member_id', id)
+        .order('attended_on', { ascending: false })
+        .limit(100)
+    ]);
+
+    $('myProfile').innerHTML = `
+      <p>
+        <b>${esc(profile.full_name || 'Member')}</b><br>
+        Member ID: ${esc(profile.member_code || '—')}
+      </p>
+    `;
+
+    $('myFees').innerHTML = f.error
+      ? esc(errorText(f.error))
+      : (f.data || []).map(x => `
+        <div class="row">
+          <div class="rowmain">
+            <b>₹${esc(x.amount)}</b>
+            <small>
+              Due ${esc(x.due_on || '—')} ·
+              ${x.paid_on ? 'Paid ' + esc(x.paid_on) : 'Unpaid'}
+            </small>
+          </div>
+        </div>
+      `).join('') || 'No fee records.';
+
+    $('myPlans').innerHTML = p.error
+      ? esc(errorText(p.error))
+      : (p.data || []).map(x => `
+        <div class="row">
+          <div class="rowmain">
+            <b>${esc(x.plan_type)}</b>
+            <div class="plan">${esc(x.plan_text)}</div>
+          </div>
+        </div>
+      `).join('') || 'No plans assigned.';
+
+    $('myAttendance').innerHTML = a.error
+      ? esc(errorText(a.error))
+      : (a.data || []).map(x => `
+        <div class="row">
+          <div class="rowmain">${esc(x.attended_on)}</div>
+        </div>
+      `).join('') || 'No attendance records.';
+  }
+
+  $('loginForm').onsubmit = async e => {
+    e.preventDefault();
+    msg('');
+
+    if (!client) {
+      msg('Supabase configuration is missing. Check config.js.');
+      return;
+    }
+
+    let identity = $('identity').value.trim();
+    const password = $('password').value;
+
+    if (!identity || !password) {
+      msg('Enter your Email/Member ID and Password/PIN.');
+      return;
+    }
+
+    if (mode === 'member') {
+      identity = identity.toLowerCase() +
+        '@members.skyview.invalid';
+    }
+
+    const button = $('loginForm').querySelector('button');
+    button.disabled = true;
+    button.textContent = 'Please wait...';
+
+    try {
+      const { data, error } = await client.auth
+        .signInWithPassword({
+          email: identity,
+          password
+        });
+
+      if (error) {
+        msg('Login failed: ' + errorText(error));
+        return;
+      }
+
+      await enter(data.session);
+
+    } catch (error) {
+      msg('Error: ' + error.message);
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Login';
+    }
+  };
+
+  $('logout').onclick = async () => {
+    if (client) {
+      const { error } = await client.auth.signOut();
+      if (error) msg('Logout error: ' + errorText(error));
+    }
+
+    session = null;
+    profile = null;
+
+    $('app').classList.add('hidden');
+    $('login').classList.remove('hidden');
+    $('password').value = '';
+    msg('');
+  };
+
+  async function init() {
+    const url = window.SVFP_SUPABASE_URL;
+    const key = window.SVFP_SUPABASE_PUBLISHABLE_KEY;
+
+    if (!window.supabase || !url || !key) {
+      msg('Supabase configuration missing. Check config.js and Supabase library.');
+      return;
+    }
+
+    try {
+      client = window.supabase.createClient(url, key, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      });
+    } catch (error) {
+      msg('Supabase initialization error: ' + error.message);
+      return;
+    }
+
+    setMode('admin');
+
+    const { data, error } = await client.auth.getSession();
+
+    if (error) {
+      msg('Session error: ' + errorText(error));
+      return;
+    }
+
+    if (data.session) {
+      await enter(data.session);
+    }
+  }
+
+  init();
 })();
