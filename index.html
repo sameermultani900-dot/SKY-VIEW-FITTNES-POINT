@@ -1,96 +1,82 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101318">
-  <title>Sky View Fitness Point</title>
-  <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./style.css?v=20261216-2">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./config.js?v=20261216-2"></script>
-  <script defer src="./app.js?v=20261216-2"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101318">
+<title>Sky View Fitness Point</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="stylesheet" href="./style.css?v=20261216-4">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js?v=20261216-4"></script>
+<script defer src="./app.js?v=20261216-4"></script>
 </head>
 <body>
 <header><div class="logo">SV</div><div><b>SKY VIEW</b><small>FITNESS POINT</small></div><span class="tag">GYM MANAGEMENT</span></header>
 <main>
-  <section class="hero"><small>YOUR GYM. ONE APP.</small><h1>Train better.<br><em>Manage smarter.</em></h1><p>Membership • Attendance • Fees • Fitness plans</p></section>
-
-  <section class="card login" id="login">
-    <h2>Login</h2>
-    <div class="switch">
-      <button type="button" id="adminMode" class="selected">Admin</button>
-      <button type="button" id="memberMode">Member</button>
-    </div>
-    <form id="loginForm">
-      <label id="identityLabel">Admin email<input id="identity" type="email" autocomplete="username" required></label>
-      <label>Password / PIN<input id="password" type="password" autocomplete="current-password" required></label>
-      <button class="primary" type="submit">Login</button>
-    </form>
-    <p class="hint" id="loginHint">Use your Supabase admin email and password.</p>
-    <p class="error" id="error" role="status"></p>
-  </section>
-
-  <section id="app" class="hidden">
-    <div class="welcome card"><div><small id="role">ACCOUNT</small><h2 id="welcome">Welcome</h2></div><button class="outline" id="logout" type="button">Log out</button></div>
-
-    <section id="adminPanel" class="hidden">
-      <nav>
-        <button type="button" data-page="membersPage" class="active">Members</button>
-        <button type="button" data-page="feesPage">Fees</button>
-        <button type="button" data-page="attendancePage">Attendance</button>
-        <button type="button" data-page="plansPage">Workout / Diet</button>
-      </nav>
-
-      <section class="panel" id="membersPage">
-        <h3>Add member</h3>
-        <form id="memberForm" class="grid">
-          <label>Full name<input id="memberName" required></label>
-          <label>Member ID<input id="memberCode" placeholder="Example: SKY001" required></label>
-          <label>4-digit PIN<input id="memberPin" type="password" inputmode="numeric" minlength="4" maxlength="4" pattern="[0-9]{4}" required></label>
-          <button class="primary wide" type="submit">Create member login</button>
-        </form>
-        <p class="hint">Member ID unique hona chahiye. PIN member ko privately dein.</p>
-        <h3 class="spaced">Members list</h3><div id="members" class="list">Loading…</div>
-      </section>
-
-      <section class="panel hidden" id="feesPage">
-        <h3>Record / update fee</h3>
-        <form id="feeForm" class="grid">
-          <label>Member<select id="feeMember" required></select></label>
-          <label>Amount ₹<input id="feeAmount" type="number" min="1" value="600" required></label>
-          <label>Paid date<input id="paidOn" type="date" required></label>
-          <label>Next due date<input id="dueOn" type="date" required></label>
-          <button class="primary wide" type="submit">Save fee payment</button>
-        </form>
-        <div id="fees" class="list"></div>
-      </section>
-
-      <section class="panel hidden" id="attendancePage">
-        <h3>Attendance</h3>
-        <p class="hint" id="today"></p>
-        <div id="attendance" class="list"></div>
-      </section>
-
-      <section class="panel hidden" id="plansPage">
-        <h3>Assign workout / diet plan</h3>
-        <form id="planForm" class="grid">
-          <label>Member<select id="planMember" required></select></label>
-          <label>Plan type<select id="planType"><option>Workout</option><option>Diet</option></select></label>
-          <label class="wide">Plan details<textarea id="planText" rows="5" required></textarea></label>
-          <button class="primary wide" type="submit">Save plan</button>
-        </form>
-        <div id="plans" class="list"></div>
-      </section>
-    </section>
-
-    <section id="memberPanel" class="hidden">
-      <div class="panel"><h3>My profile</h3><div id="myProfile"></div></div>
-      <div class="panel"><h3>My fees</h3><div id="myFees"></div></div>
-      <div class="panel"><h3>My workout & diet plans</h3><div id="myPlans"></div></div>
-      <div class="panel"><h3>My attendance</h3><button id="markAttendance" class="primary" type="button">Mark present today</button><div id="myAttendance"></div></div>
-    </section>
-  </section>
+<section class="hero"><small>YOUR GYM. ONE APP.</small><h1>Train better.<br><em>Manage smarter.</em></h1><p>Membership • Attendance • Fees • Fitness plans</p></section>
+<section class="card login" id="login">
+<h2>Login</h2>
+<div class="switch"><button type="button" id="adminMode" class="selected">Admin</button><button type="button" id="memberMode">Member</button></div>
+<form id="loginForm">
+<label id="identityLabel">Admin email<input id="identity" type="email" autocomplete="username" required></label>
+<label>Password / PIN<input id="password" type="password" autocomplete="current-password" required></label>
+<button class="primary" type="submit">Login</button>
+</form>
+<p class="hint" id="loginHint">Use your Supabase admin email and password.</p><p class="error" id="error" role="status"></p>
+</section>
+<section id="app" class="hidden">
+<div class="welcome card"><div><small id="role">ACCOUNT</small><h2 id="welcome">Welcome</h2></div><button class="outline" id="logout" type="button">Log out</button></div>
+<section id="adminPanel" class="hidden">
+<nav>
+<button type="button" data-page="membersPage" class="active">Members</button>
+<button type="button" data-page="feesPage">Fees</button>
+<button type="button" data-page="attendancePage">Attendance</button>
+<button type="button" data-page="plansPage">Workout / Diet</button>
+</nav>
+<section class="panel" id="membersPage">
+<h3>Add member</h3>
+<form id="memberForm" class="grid">
+<label>Full name<input id="memberName" required maxlength="100"></label>
+<label>Member ID <input id="memberCodePreview" value="Auto generated after saving" readonly></label>
+<label>4-digit PIN<input id="memberPin" type="password" inputmode="numeric" minlength="4" maxlength="4" pattern="[0-9]{4}" required></label>
+<button class="primary wide" type="submit">＋ Create member</button>
+</form>
+<p class="hint">Member ID will be generated automatically (SVFP001, SVFP002...). Share the ID and PIN privately.</p>
+<p id="memberResult" class="hint" role="status"></p>
+<h3 class="spaced">Members list</h3><div id="members" class="list">Loading members…</div>
+</section>
+<section class="panel hidden" id="feesPage">
+<h3>Record / update fee</h3>
+<form id="feeForm" class="grid">
+<label>Member<select id="feeMember" required></select></label>
+<label>Amount ₹<input id="feeAmount" type="number" min="1" value="600" required></label>
+<label>Paid date<input id="paidOn" type="date" required></label>
+<label>Next due date<input id="dueOn" type="date" required></label>
+<button class="primary wide" type="submit">Save fee payment</button>
+</form>
+<div id="fees" class="list"></div>
+</section>
+<section class="panel hidden" id="attendancePage"><h3>Attendance</h3><p class="hint" id="today"></p><div id="attendance" class="list"></div></section>
+<section class="panel hidden" id="plansPage">
+<h3>Assign workout / diet plan</h3>
+<form id="planForm" class="grid">
+<label>Member<select id="planMember" required></select></label>
+<label>Plan type<select id="planType"><option>Workout</option><option>Diet</option></select></label>
+<label class="wide">Plan details<textarea id="planText" rows="5" required placeholder="Write the workout or diet plan"></textarea></label>
+<button class="primary wide" type="submit">Save plan</button>
+</form>
+<div id="plans" class="list"></div>
+</section>
+</section>
+<section id="memberPanel" class="hidden">
+<div class="panel"><h3>My profile</h3><div id="myProfile"></div></div>
+<div class="panel"><h3>My fees</h3><div id="myFees"></div></div>
+<div class="panel"><h3>My workout & diet plans</h3><div id="myPlans"></div></div>
+<div class="panel"><h3>My attendance</h3><div id="myAttendance"></div></div>
+<button class="primary" id="markAttendance" type="button">Mark present today</button>
+</section>
+</section>
 </main>
 <footer>SKY VIEW FITNESS POINT</footer>
 </body>
