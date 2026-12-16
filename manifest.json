@@ -1,0 +1,9 @@
+{
+  "name": "Sky View Fitness Point",
+  "short_name": "Sky View Gym",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d1015",
+  "theme_color": "#101318",
+  "description": "Gym management starter app"
+}
