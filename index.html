@@ -1,9 +1,119 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101318"><title>Sky View Fitness Point</title><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"></head>
-<body><header><div class="logo">SV</div><div><b>SKY VIEW</b><small>FITNESS POINT</small></div><span class="tag">CLOUD APP BETA</span></header><main>
-<section class="hero"><small>YOUR GYM. ONE APP.</small><h1>Train better.<br><em>Manage smarter.</em></h1><p>Membership • Attendance • Fees • Fitness plans</p></section>
-<section id="login" class="card"><h2>Secure Login</h2><div class="switch"><button id="adminMode" class="selected">Admin</button><button id="memberMode">Member</button></div><form id="loginForm"><label id="identityLabel">Admin email<input id="identity" type="email" autocomplete="username" value="sameermultani900@gmail.com" required></label><label>Password / PIN<input id="password" type="password" autocomplete="current-password" required></label><button class="primary">Login</button></form><p class="hint" id="loginHint">Use your Supabase admin email and password.</p><p class="error" id="error"></p></section>
-<section id="app" class="hidden"><div class="welcome card"><div><small id="role">ACCOUNT</small><h2 id="welcome">Welcome</h2></div><button id="logout" class="outline">Log out</button></div>
-<div id="adminPanel" class="panel hidden"><h3>Members</h3><p class="hint">Cloud member creation is disabled until the secure Edge Function is deployed. Do not create member records manually yet.</p><div id="members" class="list"></div><h3 class="spaced">Fees & due dates</h3><div id="fees" class="list"></div><h3 class="spaced">Attendance</h3><div id="attendance" class="list"></div></div>
-<div id="memberPanel" class="panel hidden"><h3>My membership</h3><div id="myProfile"></div><h3 class="spaced">My fees</h3><div id="myFees"></div><h3 class="spaced">My workout & diet plans</h3><div id="myPlans"></div><h3 class="spaced">My attendance</h3><div id="myAttendance"></div></div></section>
-<section class="notice"><b>Cloud beta notice</b><p>This is a cloud-connected starter, not a finished production app or APK. Secure member provisioning, payment enforcement, notification delivery, and full security testing must be completed before real member use.</p></section></main><footer>SKY VIEW FITNESS POINT • CLOUD BETA</footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js"></script></body></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101318">
+<title>Sky View Fitness Point</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="logo">SV</div>
+  <div><b>SKY VIEW</b><small>FITNESS POINT</small></div>
+  <span class="tag">GYM MANAGEMENT</span>
+</header>
+<main>
+  <section class="hero">
+    <small>YOUR GYM. ONE APP.</small>
+    <h1>Train better.<br><em>Manage smarter.</em></h1>
+    <p>Members • Attendance • Fees • Workout • Diet</p>
+  </section>
+
+  <section id="login" class="card">
+    <h2>Login</h2>
+    <div class="switch">
+      <button type="button" id="adminMode" class="selected">Admin</button>
+      <button type="button" id="memberMode">Member</button>
+    </div>
+    <form id="loginForm">
+      <label id="identityLabel">Admin email
+        <input id="identity" type="email" required>
+      </label>
+      <label>Password / PIN
+        <input id="password" type="password" required>
+      </label>
+      <button class="primary" type="submit">Login</button>
+    </form>
+    <p id="loginHint" class="hint">Admin login with Supabase email and password.</p>
+    <p id="error" class="error"></p>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="welcome card">
+      <div><small id="role"></small><h2 id="welcome"></h2></div>
+      <button id="logout" class="outline">Logout</button>
+    </div>
+
+    <div id="adminPanel" class="hidden">
+      <div class="stats">
+        <div class="stat"><small>Members</small><b id="total">0</b></div>
+        <div class="stat"><small>Present today</small><b id="present">0</b></div>
+        <div class="stat"><small>Fee records</small><b id="feeCount">0</b></div>
+      </div>
+
+      <nav>
+        <button data-page="members" class="active">Members</button>
+        <button data-page="attendance">Attendance</button>
+        <button data-page="fees">Fees</button>
+        <button data-page="plans">Workout / Diet</button>
+      </nav>
+
+      <section class="panel" id="page-members">
+        <h3>Add New Member</h3>
+        <form id="addMember" class="grid">
+          <label>Full name<input id="mName" required></label>
+          <label>Member PIN<input id="mPin" type="password" inputmode="numeric" minlength="4" maxlength="8" required></label>
+          <label>Monthly fee ₹<input id="mFee" type="number" value="600" min="0" required></label>
+          <label>Due date<input id="mDue" type="date" required></label>
+          <button class="primary wide">Create Member</button>
+        </form>
+        <div id="newMemberResult" class="hint"></div>
+        <h3>Member List</h3>
+        <div id="members" class="list"></div>
+      </section>
+
+      <section class="panel hidden" id="page-attendance">
+        <h3>Today's Attendance</h3>
+        <div id="attendance"></div>
+      </section>
+
+      <section class="panel hidden" id="page-fees">
+        <h3>Fees & Due</h3>
+        <div id="fees"></div>
+      </section>
+
+      <section class="panel hidden" id="page-plans">
+        <h3>Assign Workout / Diet Plan</h3>
+        <form id="planForm" class="grid">
+          <label>Member<select id="planMember" required></select></label>
+          <label>Plan type
+            <select id="planType">
+              <option>Workout</option><option>Diet</option>
+            </select>
+          </label>
+          <label class="wide">Plan details
+            <textarea id="planText" rows="5" required></textarea>
+          </label>
+          <button class="primary wide">Save Plan</button>
+        </form>
+      </section>
+    </div>
+
+    <div id="memberPanel" class="hidden">
+      <section class="panel"><h3>My Profile</h3><div id="myProfile"></div></section>
+      <section class="panel"><h3>My Fees</h3><div id="myFees"></div></section>
+      <section class="panel"><h3>My Workout & Diet</h3><div id="myPlans"></div></section>
+      <section class="panel"><h3>My Attendance</h3><div id="myAttendance"></div></section>
+    </div>
+  </section>
+</main>
+<footer>SKY VIEW FITNESS POINT</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
