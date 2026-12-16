@@ -386,3 +386,33 @@
 
   init();
 })();
+async function createSkyViewMember(fullName, memberCode, pin) {
+  const { data: { session } } = await client.auth.getSession();
+
+  if (!session) {
+    throw new Error("Admin login required");
+  }
+
+  const response = await fetch(SUPABASE_FUNCTION_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + session.access_token,
+      "apikey": window.SUPABASE_ANON_KEY
+    },
+    body: JSON.stringify({
+      action: "create_member",
+      full_name: fullName,
+      member_id: memberCode,
+      pin: pin
+    })
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.error || "Member creation failed");
+  }
+
+  return result;
+}
