@@ -1,1 +1,11 @@
-{"name":"Sky View Fitness Point","short_name":"Sky View Gym","start_url":"./index.html","display":"standalone","background_color":"#0d1015","theme_color":"#101318","description":"Sky View Fitness Point cloud beta"}
+
+{
+  "name": "Sky View Fitness Point",
+  "short_name": "Sky View Gym",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1015",
+  "theme_color": "#101318",
+  "description": "Sky View Fitness Point Gym Management App"
+}
