@@ -4,6 +4,9 @@
 
   const $ = id => document.getElementById(id);
 
+  const SUPABASE_FUNCTION_URL =
+    'https://hvmbtlxuvlmlwkbcdtte.supabase.co/functions/v1/member-auth-';
+
   let mode = 'admin';
   let client = null;
   let session = null;
@@ -41,16 +44,19 @@
       m === 'admin' ? 'Admin email' : 'Member ID';
 
     $('identity').type = m === 'admin' ? 'email' : 'text';
-    $('identity').value = m === 'admin'
-      ? 'sameermultani900@gmail.com' : '';
+
+    $('identity').value =
+      m === 'admin' ? 'sameermultani900@gmail.com' : '';
 
     $('identity').placeholder =
       m === 'member' ? 'e.g. SKY001' : 'Admin email';
 
-    $('loginHint').textContent = m === 'admin'
-      ? 'Use your Supabase admin email and password.'
-      : 'Use the Member ID and PIN issued by the gym admin.';
+    $('loginHint').textContent =
+      m === 'admin'
+        ? 'Use your Supabase admin email and password.'
+        : 'Use the Member ID and four-digit PIN issued by the gym admin.';
 
+    $('password').value = '';
     msg('');
   }
 
@@ -69,9 +75,7 @@
     }
 
     if (!data) {
-      throw new Error(
-        'Profile not found. Auth User ID: ' + userId
-      );
+      throw new Error('Profile not found. Auth User ID: ' + userId);
     }
 
     if (!['admin', 'member'].includes(data.role)) {
@@ -96,6 +100,7 @@
     $('app').classList.remove('hidden');
 
     $('role').textContent = profile.role.toUpperCase();
+
     $('welcome').textContent =
       profile.full_name || profile.member_code || 'Welcome';
 
@@ -239,6 +244,43 @@
       `).join('') || 'No attendance records.';
   }
 
+  async function memberLogin(memberCode, pin) {
+    const response = await fetch(SUPABASE_FUNCTION_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': window.SVFP_SUPABASE_PUBLISHABLE_KEY,
+        'Authorization': 'Bearer ' + window.SVFP_SUPABASE_PUBLISHABLE_KEY
+      },
+      body: JSON.stringify({
+        action: 'login',
+        member_id: memberCode,
+        pin: pin
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success || !result.token_hash) {
+      throw new Error(result.error || 'Member login failed.');
+    }
+
+    const { data, error } = await client.auth.verifyOtp({
+      token_hash: result.token_hash,
+      type: 'magiclink'
+    });
+
+    if (error) {
+      throw new Error('Session verification failed: ' + errorText(error));
+    }
+
+    if (!data.session) {
+      throw new Error('Login session was not created.');
+    }
+
+    await enter(data.session);
+  }
+
   $('loginForm').onsubmit = async e => {
     e.preventDefault();
     msg('');
@@ -248,7 +290,7 @@
       return;
     }
 
-    let identity = $('identity').value.trim();
+    const identity = $('identity').value.trim();
     const password = $('password').value;
 
     if (!identity || !password) {
@@ -256,9 +298,9 @@
       return;
     }
 
-    if (mode === 'member') {
-      identity = identity.toLowerCase() +
-        '@members.skyview.invalid';
+    if (mode === 'member' && !/^\d{4}$/.test(password)) {
+      msg('Member PIN must be exactly four digits.');
+      return;
     }
 
     const button = $('loginForm').querySelector('button');
@@ -266,19 +308,22 @@
     button.textContent = 'Please wait...';
 
     try {
-      const { data, error } = await client.auth
-        .signInWithPassword({
-          email: identity,
-          password
-        });
+      if (mode === 'admin') {
+        const { data, error } = await client.auth
+          .signInWithPassword({
+            email: identity,
+            password
+          });
 
-      if (error) {
-        msg('Login failed: ' + errorText(error));
-        return;
+        if (error) {
+          msg('Login failed: ' + errorText(error));
+          return;
+        }
+
+        await enter(data.session);
+      } else {
+        await memberLogin(identity, password);
       }
-
-      await enter(data.session);
-
     } catch (error) {
       msg('Error: ' + error.message);
     } finally {
@@ -299,6 +344,7 @@
     $('app').classList.add('hidden');
     $('login').classList.remove('hidden');
     $('password').value = '';
+
     msg('');
   };
 
