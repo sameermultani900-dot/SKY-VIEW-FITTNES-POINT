@@ -3,6 +3,7 @@
   'use strict';
 
   const $ = id => document.getElementById(id);
+  const MEMBER_AUTH_FUNCTION = 'member-auth';
 
   const state = {
     mode: 'admin',
@@ -131,7 +132,7 @@
     }
 
     const { data, error } = await state.client.functions.invoke(
-      window.SVFP_MEMBER_AUTH_FUNCTION || 'member-auth',
+      MEMBER_AUTH_FUNCTION,
       {
         body: payload,
         headers: {
@@ -319,7 +320,7 @@
       } else {
         const { data, error } =
           await state.client.functions.invoke(
-            window.SVFP_MEMBER_AUTH_FUNCTION || 'member-auth',
+            MEMBER_AUTH_FUNCTION,
             {
               body: {
                 action: 'login',
@@ -329,7 +330,15 @@
             }
           );
 
-        if (error) throw error;
+        if (error) {
+          let detail = error.message || 'Member login failed';
+          try {
+            const body = await error.context?.json?.();
+            if (body?.error) detail = body.error;
+          } catch (_) {}
+          throw new Error(detail);
+        }
+
         if (data?.error) throw new Error(data.error);
 
         if (!data?.token_hash) {
