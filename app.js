@@ -3,6 +3,7 @@
   'use strict';
 
   const $ = id => document.getElementById(id);
+
   const state = {
     mode: 'admin',
     client: null,
@@ -11,8 +12,11 @@
   };
 
   const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;',
-    '"': '&quot;', "'": '&#39;'
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
   })[c]);
 
   function message(text = '', kind = 'error') {
@@ -81,6 +85,7 @@
 
     if (error) throw error;
     if (!data) throw new Error('Profile not found.');
+
     if (!['admin', 'member'].includes(data.role)) {
       throw new Error('Invalid account role.');
     }
@@ -89,6 +94,10 @@
   }
 
   async function enterApp(session) {
+    if (!session?.user?.id) {
+      throw new Error('Login session not found. Please login again.');
+    }
+
     state.session = session;
     state.profile = await loadProfile(session.user.id);
 
@@ -100,10 +109,13 @@
       state.profile.full_name || state.profile.member_code || 'Welcome';
 
     $('adminPanel').classList.toggle(
-      'hidden', state.profile.role !== 'admin'
+      'hidden',
+      state.profile.role !== 'admin'
     );
+
     $('memberPanel').classList.toggle(
-      'hidden', state.profile.role !== 'member'
+      'hidden',
+      state.profile.role !== 'member'
     );
 
     if (state.profile.role === 'admin') {
@@ -130,10 +142,12 @@
 
     if (error) {
       let detail = error.message || 'Edge Function failed';
+
       try {
         const body = await error.context?.json?.();
         if (body?.error) detail = body.error;
       } catch (_) {}
+
       throw new Error(detail);
     }
 
@@ -188,7 +202,7 @@
 
     const options = members.map(x => `
       <option value="${escapeHTML(x.id)}">
-        ${escapeHTML(x.full_name)} (${escapeHTML(x.member_code)})
+        ${escapeHTML(x.full_name)} (${escapeHTML(x.member_code || '')})
       </option>
     `).join('');
 
@@ -201,8 +215,11 @@
     $('fees').innerHTML = (f.data || []).map(x => `
       <div class="row">
         <b>${escapeHTML(names[x.member_id] || x.member_id)}</b>
-        <small>₹${escapeHTML(x.amount)} · Due ${dateText(x.due_on)}
-        · ${x.paid_on ? 'Paid ' + dateText(x.paid_on) : 'Unpaid'}</small>
+        <small>
+          ₹${escapeHTML(x.amount)}
+          · Due ${dateText(x.due_on)}
+          · ${x.paid_on ? 'Paid ' + dateText(x.paid_on) : 'Unpaid'}
+        </small>
       </div>
     `).join('') || '<p>No fee records.</p>';
 
@@ -237,8 +254,10 @@
     ]);
 
     $('myProfile').innerHTML = `
-      <p><b>${escapeHTML(state.profile.full_name)}</b><br>
-      Member ID: ${escapeHTML(state.profile.member_code || '—')}</p>
+      <p>
+        <b>${escapeHTML(state.profile.full_name)}</b><br>
+        Member ID: ${escapeHTML(state.profile.member_code || '—')}
+      </p>
     `;
 
     $('myFees').innerHTML = f.error
@@ -246,8 +265,10 @@
       : (f.data || []).map(x => `
         <div class="row">
           <b>₹${escapeHTML(x.amount)}</b>
-          <small>Due ${dateText(x.due_on)} ·
-          ${x.paid_on ? 'Paid ' + dateText(x.paid_on) : 'Unpaid'}</small>
+          <small>
+            Due ${dateText(x.due_on)} ·
+            ${x.paid_on ? 'Paid ' + dateText(x.paid_on) : 'Unpaid'}
+          </small>
         </div>
       `).join('') || '<p>No fee records.</p>';
 
@@ -310,6 +331,7 @@
 
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
+
         if (!data?.token_hash) {
           throw new Error('Member login token missing.');
         }
@@ -325,6 +347,7 @@
 
     } catch (e) {
       message('Login failed: ' + errText(e));
+
     } finally {
       busy(button, false, '', 'Login');
     }
@@ -373,12 +396,15 @@
 
       form.reset();
       await loadAdmin();
+
       message('Member created successfully.', 'success');
 
     } catch (e) {
       console.error('Create Member Error:', e);
+
       resultBox.dataset.kind = 'error';
       resultBox.textContent = 'Create failed: ' + errText(e);
+
       message('Create failed: ' + errText(e));
 
     } finally {
@@ -401,12 +427,22 @@
       return message('Fill all fee details.');
     }
 
-    const { error } = await state.client.from('fees').insert(payload);
+    const button = $('feeForm').querySelector('button[type="submit"]');
+    busy(button, true, 'Saving...', 'Save fee payment');
 
-    if (error) return message('Fee save failed: ' + errText(error));
+    try {
+      const { error } = await state.client.from('fees').insert(payload);
+      if (error) throw error;
 
-    message('Fee saved successfully.', 'success');
-    await loadAdmin();
+      message('Fee saved successfully.', 'success');
+      await loadAdmin();
+
+    } catch (e) {
+      message('Fee save failed: ' + errText(e));
+
+    } finally {
+      busy(button, false, '', 'Save fee payment');
+    }
   }
 
   async function savePlan(event) {
@@ -423,36 +459,61 @@
       return message('Select member and enter plan details.');
     }
 
-    const { error } = await state.client.from('plans').insert(payload);
+    const button = $('planForm').querySelector('button[type="submit"]');
+    busy(button, true, 'Saving...', 'Save plan');
 
-    if (error) return message('Plan save failed: ' + errText(error));
+    try {
+      const { error } = await state.client.from('plans').insert(payload);
+      if (error) throw error;
 
-    $('planText').value = '';
-    message('Plan saved successfully.', 'success');
-    await loadAdmin();
+      $('planText').value = '';
+      message('Plan saved successfully.', 'success');
+      await loadAdmin();
+
+    } catch (e) {
+      message('Plan save failed: ' + errText(e));
+
+    } finally {
+      busy(button, false, '', 'Save plan');
+    }
   }
 
   async function markAttendance() {
     message('');
 
-    const { error } = await state.client.from('attendance').upsert(
-      {
-        member_id: state.profile.id,
-        attended_on: today()
-      },
-      {
-        onConflict: 'member_id,attended_on'
-      }
-    );
+    const button = $('markAttendance');
+    busy(button, true, 'Marking...', 'Mark present today');
 
-    if (error) return message('Attendance failed: ' + errText(error));
+    try {
+      const { error } = await state.client.from('attendance').upsert(
+        {
+          member_id: state.profile.id,
+          attended_on: today()
+        },
+        {
+          onConflict: 'member_id,attended_on'
+        }
+      );
 
-    message('Attendance marked for today.', 'success');
-    await loadMember();
+      if (error) throw error;
+
+      message('Attendance marked for today.', 'success');
+      await loadMember();
+
+    } catch (e) {
+      message('Attendance failed: ' + errText(e));
+
+    } finally {
+      busy(button, false, '', 'Mark present today');
+    }
   }
 
   async function logout() {
-    await state.client.auth.signOut();
+    try {
+      await state.client.auth.signOut();
+    } catch (e) {
+      console.error('Logout error:', e);
+    }
 
     state.session = null;
     state.profile = null;
@@ -510,7 +571,6 @@
     $('feeForm').addEventListener('submit', saveFee);
     $('planForm').addEventListener('submit', savePlan);
     $('logout').addEventListener('click', logout);
-
     $('markAttendance').addEventListener('click', markAttendance);
 
     $('paidOn').value = today();
@@ -523,6 +583,7 @@
 
     if (error) {
       message('Session error: ' + errText(error));
+
     } else if (data.session) {
       try {
         await enterApp(data.session);
